@@ -156,3 +156,41 @@ GO
 create default address_default as 'unknown'
 */
 
+/*
+use mydb2
+exec sp_bindefault 'address_default','student.address'
+*/
+
+/*
+use mydb2
+exec sp_unbindefault 'student.address'
+*/
+
+/*
+use mydb2
+GO
+drop default address_default
+*/
+
+--约束
+/*
+1. primary key约束
+*/
+
+--触发器
+
+/*
+use mydb2
+GO
+create trigger message1 on elective
+for insert,UPDATE
+as raiserror('Warning !',10,1)
+GO
+*/
+
+/*
+use mydb2
+GO
+drop trigger message1
+*/
+
