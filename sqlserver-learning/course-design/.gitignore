@@ -1,0 +1,24 @@
+# LaTeX 编译中间产物
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.nav
+*.snm
+*.vrb
+*.bbl
+*.blg
+*.xdv
+*.gz
+
+# 只保留最终报告 PDF
+*.pdf
+!main.pdf
+
+# 系统与编辑器杂项
+.DS_Store
+*.swp
+*~
