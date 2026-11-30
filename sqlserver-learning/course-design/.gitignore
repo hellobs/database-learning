@@ -4,6 +4,8 @@
 *.out
 *.toc
 *.synctex.gz
+*.synctex(busy)
+missfont.log
 *.fls
 *.fdb_latexmk
 *.nav
