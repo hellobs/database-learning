@@ -1,15 +1,156 @@
 % !TeX root = ../main.tex
 
+
 \section{详细设计}
 
 \subsection{用户界面设计}
 
-（待补）登录界面、训练记录查询界面、基础数据维护界面的布局与操作流程。
+客户端用 C++ 与 Qt 6 实现，主窗口左侧为功能导航，右侧为堆叠工作区。数据库经 QODBC 访问；仿真平台作为独立进程由客户端拉起，其窗口嵌入工作区显示。
+
+登录界面提供用户名、密码两个输入框和登录按钮。客户端把口令做散列后与用户表的密码字段比对，再按用户编号在学员、教练、管理员三张子类表中查询，确定身份类别，进入对应的功能导航。
+
+学员工作区分三步。第一步在任务列表中按地图和难度等级筛选任务；第二步建立训练会话，写入开始时间、学员编号与任务编号，向仿真平台发出启动指令；第三步结束训练，回填结束时间与完成状态，显示本次的平均速度、最大高度、完成率与采样曲线。
+
+记录查询界面提供学员、任务、时间区间、完成状态四个条件，任意组合。结果列表显示会话编号、任务名称、开始时间、用时与综合得分，选中一行后下方显示该次训练的采样点明细与事件列表。
+
+教练评价界面上方为待评价会话列表，选中会话后填写评分与评语，提交写入教练评价表，评分取值范围 0 到 100。
+
+基础数据维护界面分地图、任务、设备、用户四个页签，每个页签为表格加工具栏，支持新增、修改、删除与按名称检索。
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{L{2.9cm}L{6.6cm}L{4.9cm}}    \toprule
+    界面 & 主要操作 & 涉及的关系 \\
+    \midrule
+    登录界面 & 校验口令、判定身份 & 用户、学员、教练、管理员 \\
+    学员工作区 & 建会话、启停仿真、写入采样数据 & 训练会话、训练指标、飞行采样点、事件、任务 \\
+    记录查询 & 组合条件检索、显示明细 & 训练会话、训练指标、飞行采样点、事件 \\
+    教练评价 & 打分与评语 & 教练评价、训练会话 \\
+    基础数据维护 & 增删改查 & 地图、任务、设备、用户 \\
+    \bottomrule
+  \end{tabular}
+  \caption{界面与关系表的对应}
+\end{table}
+
+仿真平台的窗口嵌入用 Win32 接口实现。客户端以 QProcess 启动仿真程序，取得进程标识后遍历顶层窗口，用 \texttt{QWindow::fromWinId} 把窗口句柄包装为 QWindow，再经 \texttt{QWidget::createWindowContainer} 放入工作区。训练结束时客户端发出退出指令，等待进程退出后由客户端统一回写会话数据。
 
 \subsection{数据及变量的命名、类型、属性}
 
-（待补）表名、字段名、数据类型、长度、是否允许为空、默认值和约束条件。
+关系模式中的属性用中文表述含义，物理表名与字段名用英文，两者一一对应。
+
+\subsubsection{命名规则}
+
+\begin{itemize}
+  \item 表名用英文小写加下划线，取实体名的单数形式，如 user, training\_session。
+  \item 字段名用英文小写加下划线，如 task\_name, avg\_speed, event\_desc。
+  \item 主键统一命名为“表名\_id”，类型为 int，加 IDENTITY(1,1) 自增。
+  \item 外部键与所引用的主键同名同类型，如 session\_id 在 training\_index, coach\_review 中通用。
+  \item 状态类字段用 tinyint 存枚举值，0 未开始、1 完成、2 中止。
+  \item 时刻类字段以 \_time 结尾，类型为 datetime；时长类字段以 \_seconds 结尾，类型为 int，单位为秒。
+\end{itemize}
+
+\subsubsection{数据类型}
+
+\begin{table}[H]
+  \centering
+  \small
+  \hyphenpenalty=10000
+  \begin{tabular}{L{2.9cm}L{6.0cm}L{5.5cm}}
+    \toprule
+    类型 & 用途 & 典型字段 \\
+    \midrule
+    int & 自增主键、编号引用、时长 & user\_id, session\_id, duration\_seconds \\
+    varchar(20) & 名称、简介 & user\_name, map\_name, major \\
+    varchar(64) & 口令散列值 & password \\
+    varchar(200) & 描述与评语 & event\_desc, comment \\
+    char(20) & 固定长度的类别名 & scene\_type, device\_type \\
+    tinyint & 状态、难度等级 & status, difficulty \\
+    decimal(6,2) & 坐标、高度、速度 & x, y, altitude, speed \\
+    decimal(5,2) & 完成率 & finish\_rate \\
+    decimal(4,1) & 评分、综合得分 & score \\
+    datetime & 开始、结束、采样时刻 & start\_time, end\_time, sample\_time \\
+    \bottomrule
+  \end{tabular}
+  \caption{主要数据类型}
+\end{table}
+
+\subsubsection{表结构与约束}
+
+{\small
+\hyphenpenalty=10000
+\begin{longtable}{L{2.9cm}L{2.5cm}L{4.6cm}L{4.2cm}}
+    \toprule
+    表名 & 主键 & 外部键 & 约束 \\
+    \midrule
+    \endfirsthead
+    \toprule
+    表名 & 主键 & 外部键 & 约束 \\
+    \midrule
+    \endhead
+    user（用户） & user\_id & 无 & user\_name 唯一且非空，password 非空 \\
+    student（学员） & student\_id & user\_id 引用 user & batch 非空，total\_hours 默认 0 \\
+    coach（教练） & coach\_id & user\_id 引用 user & major、title 非空 \\
+    admin（管理员） & admin\_id & user\_id 引用 user & scope 非空 \\
+    map（地图） & map\_id & 无 & map\_name 唯一且非空 \\
+    task（任务） & task\_id & map\_id 引用 map & difficulty 取值 1 到 5 \\
+    training\_session（训练会话） & session\_id & student\_id 引用 student，task\_id 引用 task & status 默认 0，end\_time 不早于 start\_time \\
+    training\_index（训练指标） & session\_id & session\_id 引用 training\_session & finish\_rate 取值 0 到 100 \\
+    flight\_sample（飞行采样点） & sample\_id & session\_id 引用 training\_session & altitude、speed 非负 \\
+    event（事件） & event\_id & session\_id 引用 training\_session & event\_time 非空 \\
+    device（设备） & device\_id & 无 & status 非空 \\
+    session\_device（训练设备） & session\_id、device\_id & 两者分别引用 training\_session、device & duration\_seconds 非负 \\
+    coach\_review（教练评价） & review\_id & session\_id 引用 training\_session，coach\_id 引用 coach & session\_id 唯一，score 取值 0 到 100 \\
+    \bottomrule
+    \caption{表结构与约束}
+\end{longtable}
+}
+
+\subsubsection{索引}
+
+\begin{itemize}
+  \item 每张表在主键上建聚簇索引，数据按主键顺序存放。
+  \item user 表在 user\_name 上建唯一非聚集索引，登录按用户名检索。
+  \item training\_session 表在（student\_id，start\_time）上建非聚集索引，记录查询按学员与时间区间过滤。
+  \item training\_session 表在 task\_id 上建非聚集索引，统计按任务分组。
+  \item flight\_sample 表在（session\_id，sample\_time）上建唯一非聚集索引，回放按会话取有序采样点。
+  \item event、training\_index、coach\_review、session\_device 四表在 session\_id 上建非聚集索引，按会话关联。
+\end{itemize}
 
 \subsection{数据库连接与系统运行}
 
-（待补）数据库连接配置、角色权限、主要功能流程和运行步骤。
+\subsubsection{连接配置}
+
+数据库为 SQL Server 2022，库名 uav\_sim，排序规则 Chinese\_PRC\_CI\_AS。客户端经 ODBC Driver 18 for SQL Server 连接，Qt 侧使用 QODBC 驱动。
+
+\begin{itemize}
+  \item 服务器：localhost,1433。
+  \item 数据库：uav\_sim。
+  \item 驱动程序：ODBC Driver 18 for SQL Server。
+  \item 身份验证：SQL Server 身份验证。
+  \item 加密：连接加密，客户端信任服务器证书。
+\end{itemize}
+
+客户端启动时建立一条连接，登录成功后整场会话复用该连接。所有写操作走 \texttt{QSqlQuery} 的参数绑定，飞行采样点按 500 条一批提交。
+
+\subsubsection{数据库用户与权限}
+
+\begin{itemize}
+  \item sa 用于建库、建表与授权，客户端不使用。
+  \item u\_student 对应学员，可查询 user、map、task、device，可向 training\_session、flight\_sample、event、training\_index 插入数据，会话查询限于本人。
+  \item u\_coach 对应教练，可查询全部训练会话与训练指标，可向 coach\_review 插入与修改。
+  \item u\_admin 对应管理员，对 map、task、device、user 及三张子类表有增删改查权限。
+\end{itemize}
+
+三个数据库用户分别授予 db\_datareader 与各自的写权限，授权语句随部署脚本执行。
+
+\subsubsection{运行步骤}
+
+\begin{enumerate}
+  \item 启动 SQL Server 实例，执行部署脚本建立 uav\_sim 库、13 张表、索引与三个数据库用户。
+  \item 配置客户端连接参数，填入服务器地址与账号。
+  \item 启动客户端，在登录界面凭用户名和密码登录，由子类表确定身份。
+  \item 学员在工作区选定任务并启动训练，客户端建立会话并拉起仿真平台，仿真窗口嵌入工作区。
+  \item 训练结束，客户端终止仿真进程，在事务中回填会话状态与结束时间，写入训练指标。
+  \item 学员与教练在查询界面检索历史记录，教练在评价界面提交评分与评语。
+\end{enumerate}

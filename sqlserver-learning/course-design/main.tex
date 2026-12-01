@@ -1,3 +1,4 @@
+% !TeX program = xelatex
 \documentclass[12pt,a4paper]{ctexart}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{amsmath}
@@ -5,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{enumitem}
 \usepackage{float}
 \usepackage{hyperref}
@@ -12,9 +14,9 @@
 \hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
 \graphicspath{{figures/}}
 
-\title{低空机器人仿真训练平台\\开发说明书}
+\title{无人机仿真训练平台\\数据库设计与实现}
 \author{
-姓名：张子睿 \quad 学号：\underline{\hspace{2.5cm}} \\[2mm]
+姓名：张子睿 \quad 学号：202530741632 \\[2mm]
 学院：设计学院 \\[2mm]
 专业：工业设计实验班（信息与交互设计）
 }
@@ -25,7 +27,9 @@
 \maketitle
 \newpage
 
+{\small
 \tableofcontents
+}
 \newpage
 
 \input{sections/01-planning}
