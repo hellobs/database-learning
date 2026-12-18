@@ -39,10 +39,8 @@ ENTITIES = {
     "mission": dict(cx=400,  cy=810,  w=170, name="任务",     attrs=["任务编号", "任务名称", "难度等级"]),
     "session": dict(cx=760,  cy=810,  w=210, name="训练会话", attrs=["会话编号", "开始时间", "完成状态"]),
     "review":  dict(cx=1120, cy=810,  w=200, name="教练评价", attrs=["评价编号", "评分", "评语"]),
-    "metric":  dict(cx=150,  cy=1100, w=180, name="训练指标", attrs=["指标编号", "综合得分", "完成率"]),
-    "sample":  dict(cx=470,  cy=1100, w=190, name="飞行采样点", attrs=["采样编号", "采样时刻", "飞行速度"]),
-    "event":   dict(cx=800,  cy=1100, w=180, name="事件",     attrs=["事件编号", "事件时刻", "事件类型"]),
-    "device":  dict(cx=1200, cy=1100, w=180, name="设备",     attrs=["设备编号", "设备类型", "型号"]),
+    "metric":  dict(cx=220,  cy=1100, w=180, name="训练指标", attrs=["会话编号", "平均速度", "最大高度"]),
+    "sample":  dict(cx=560,  cy=1100, w=190, name="飞行采样点", attrs=["采样编号", "采样时刻", "飞行速度"]),
 }
 
 for e in ENTITIES.values():
@@ -80,8 +78,6 @@ RELS = {
     "d_match": (942, 810, "对应"),
     "d_agg":   (425, 952, "汇总"),
     "d_coll":  (615, 952, "采集"),
-    "d_gen":   (812, 952, "产生"),
-    "d_use":   (1000, 944, "使用"),
 }
 
 
@@ -180,10 +176,9 @@ chain("map", "d_def", "mission")
 chain("mission", "d_cont", "session")
 chain("session", "d_match", "review")
 
-# 训练会话 —训练指标 / 飞行采样点 / 事件
+# 训练会话 —训练指标 / 飞行采样点
 for dk, key, exit_dx, c2 in (("d_agg", "metric", -60, "1"),
-                             ("d_coll", "sample", 0, "N"),
-                             ("d_gen", "event", 60, "N")):
+                             ("d_coll", "sample", 0, "N")):
     dc = RELS[dk][:2]
     p_s = (CX("session") + exit_dx, B("session"))
     top = (dc[0], dc[1] - REL_H / 2)
@@ -193,15 +188,6 @@ for dk, key, exit_dx, c2 in (("d_agg", "metric", -60, "1"),
     tgt = (ENTITIES[key]["cx"], T(key))
     line(bot, tgt)
     seg_label(bot, tgt, 0.6, c2, -1, 14)
-
-# 训练会话 —使用— 设备
-d = RELS["d_use"]
-p_s = (R("session"), 860)
-p_e = (1130, T("device"))
-line(p_s, (d[0], d[1] - REL_H / 2))
-line((d[0], d[1] + REL_H / 2), p_e)
-seg_label(p_s, (d[0], d[1] - REL_H / 2), 0.5, "m", -1, 14)
-seg_label(p_e, (d[0], d[1] + REL_H / 2), 0.5, "n", 1, 16)
 
 add('</g>')
 

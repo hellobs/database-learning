@@ -1,0 +1,556 @@
+﻿\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+
+\graphicspath{{shots/}}
+\captionsetup{font=small,labelsep=quad}
+\setlength{\intextsep}{4pt}
+\setlength{\textfloatsep}{6pt}
+\setlength{\floatsep}{6pt}
+\pagestyle{plain}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!60},
+  backgroundcolor=\color{gray!5},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{red!60!black},
+  showstringspaces=false,
+  tabsize=2,
+  upquote=true
+}
+
+% 有截图就插入，没有就跳过，保证文档始终可编译
+\newcommand{\shotw}[3]{%
+  \IfFileExists{#1}{%
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=#3]{#1}
+      \caption{#2}
+    \end{figure}%
+  }{}%
+}
+
+
+\newcommand{\shot}[2]{%
+  \IfFileExists{#1}{%
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=0.85\textwidth]{#1}
+      \caption{#2}
+    \end{figure}%
+  }{}%
+}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries 数据库技术应用\ 实验报告}\\[0.5em]
+  {\large 实验二\ 交互式 SQL 与数据库完整性约束}
+\end{center}
+
+\vspace{0.6em}
+\begin{center}
+\begin{tabular}{llll}
+姓名： & 张子睿 & 学号： & 202530741632 \\
+班级： & 25 工业设计实验班 & 日期： & \today \\
+\end{tabular}
+\end{center}
+\vspace{0.4em}
+
+\section{实验目的}
+\begin{enumerate}[itemsep=2pt]
+  \item 掌握数据库与基本表的创建，熟悉主键、外键与完整性约束的定义。
+  \item 掌握交互式 SQL 的使用，能用投影、选择、连接、分组和嵌套子查询表达检索需求。
+  \item 掌握视图与触发器的创建，理解触发器在完整性维护中的作用。
+  \item 理解用触发器替代声明式约束的实现方式及其代价。
+\end{enumerate}
+
+\section{实验环境}
+\begin{itemize}[itemsep=2pt]
+  \item 操作系统：macOS。
+  \item 数据库管理系统：Microsoft SQL Server（T-SQL）。
+  \item 客户端：sqlcmd。
+\end{itemize}
+
+\section{实验内容}
+\begin{enumerate}[itemsep=2pt]
+  \item 建立 student 数据库以及 students、courses、sc 三张表，定义主键与外键，并录入测试数据。
+  \item 完成 13 项查询与更新操作，以及 5 道补充题和 1 道扩充题。
+  \item 在 student 数据库上建立 credits 表与 Student\_Grade 视图。
+  \item 创建 Upd\_Credit、Upd\_StuView 触发器，并用触发器实现 sc 表的主键与外键约束。
+\end{enumerate}
+
+\section{数据库与基本表}
+
+\subsection{建立数据库}
+\begin{lstlisting}[language=SQL]
+use master;
+GO
+create database student;
+GO 
+
+use student
+GO
+\end{lstlisting}
+
+\subsection{表结构}
+\begin{lstlisting}[language=SQL]
+create table students(
+    SNO char(7) primary key,
+    SNAME varchar(20),
+    SEX char(2),
+    BDATE date, 
+    HEIGHT decimal(3,2),  --三位总长，两位小数
+    DEPARTMENT varchar(20)
+) 
+
+create table courses(
+    CNO char(20) primary key,
+    CNAME varchar(20),
+    LHOUR INT,
+    CREDIT decimal(3,1),
+    SEMESTER varchar(10)
+);
+
+create table sc(
+    SNO char(7),
+    CNO char(20),
+    grade int,
+    foreign key (SNO) references students(SNO),
+    foreign key (CNO) references courses(CNO),
+    primary key (SNO,CNO)
+) 
+\end{lstlisting}
+
+\shot{shots/01_tables.png}{students、courses、sc 三张表}
+
+\subsection{测试数据}
+\begin{lstlisting}[language=SQL]
+use Student
+GO
+insert into students(sno,sname,sex,bdate,height,department)values('0000001','张三','男','1985-01-01',1.85,'计算机系');
+insert into students(sno,sname,sex,bdate,height,department)values('0000002','李四','男','1985-02-01',1.75,'计算机系');
+insert into students(sno,sname,sex,bdate,height,department)values('0000003','龚五','女','1986-02-01',1.90,'计算机系'); 
+
+Insert into courses(CNO,CNAME,LHOUR,CREDIT,SEMESTER)values ('CS-220','数据库',60,4,'秋季') 
+Insert into courses(CNO,CNAME,LHOUR,CREDIT,SEMESTER)values ('CS-221','高级数据库',60,4,'秋季')  
+Insert into courses(CNO,CNAME,LHOUR,CREDIT,SEMESTER)values ('CS-110','离散数学',60,4,'秋季')
+Insert into courses(CNO,CNAME,LHOUR,CREDIT,SEMESTER)values ('EE-110','数字逻辑',60,4,'秋季')
+Insert into courses(CNO,CNAME,LHOUR,CREDIT,SEMESTER) values ('CS-338','人工智能',48,3,'春季') 
+
+Insert into sc(SNO,CNO,grade)values ('0000001','CS-338',65);
+Insert into sc(SNO,CNO,grade)values ('0000003','CS-110',null); 
+Insert into sc(SNO,CNO,grade)values ('0000001','CS-110',60); 
+insert into Sc values('0000003','EE-110',85);
+insert into sc values('0000002','CS-338',85);
+insert into sc values('0000002','CS-110',90);
+\end{lstlisting}
+
+\shot{shots/02_data.png}{测试数据}
+
+\section{交互式 SQL}
+
+\subsection{查询 1：身高大于 1.80 m 的男生的学号和姓名}
+\begin{lstlisting}[language=SQL]
+select sno,sname
+from students as x
+where x.height>1.80 and x.sex='男';
+\end{lstlisting}
+
+\shotw{shots/q1.png}{查询 1 运行结果}{4.2cm}
+
+\subsection{查询 2：计算机系秋季所开课程的课程号和学分数}
+\begin{lstlisting}[language=SQL]
+select cno,credit
+from courses as c
+where c.semester='秋季' and c.cno like 'CS-%';
+\end{lstlisting}
+
+\shotw{shots/q2.png}{查询 2 运行结果}{3.8cm}
+
+\subsection{查询 3：选修计算机系秋季课程的男生的姓名、课程号、学分数、成绩}
+\begin{lstlisting}[language=SQL]
+select sname,c.cno,credit,grade
+from students as s,courses as c,sc
+where semester='秋季' and sex='男' and sc.sno=s.sno and c.cno=sc.cno and c.cno like 'CS-%';
+\end{lstlisting}
+
+\shotw{shots/q3.png}{查询 3 运行结果}{7.3cm}
+
+\subsection{查询 4：至少选修一门电机系课程的女生的姓名}
+\begin{lstlisting}[language=SQL]
+select sname 
+from students as x
+where x.sex='女' and exists(
+    select 1
+    from SC
+    where SC.cno like 'EE-%' and sc.sno=x.sno
+)
+\end{lstlisting}
+
+\shotw{shots/q4.png}{查询 4 运行结果}{2.0cm}
+
+\subsection{查询 5：每位学生已选修课程的门数和总平均成绩}
+\begin{lstlisting}[language=SQL]
+select sno as 学生,count(*) as 已选修门数,avg(grade) as 总平均成绩
+from SC
+group by sno
+\end{lstlisting}
+
+\shotw{shots/q5.png}{查询 5 运行结果}{7.2cm}
+
+\subsection{查询 6：每门课程选课人数、最高成绩、最低成绩和平均成绩}
+\begin{lstlisting}[language=SQL]
+select cno as 每门课程,count(*) as 学生人数,
+max(grade) as 最高成绩,min(grade) as 最低成绩,
+avg(grade) as 平均成绩
+from SC
+group by cno 
+\end{lstlisting}
+
+\shotw{shots/q6.png}{查询 6 运行结果}{10.3cm}
+
+\subsection{查询 7：所有课程成绩都在 80 分以上的学生}
+\begin{lstlisting}[language=SQL]
+select sname,sno
+from students as x
+where not exists(
+    select 1
+    from sc
+    where sc.sno=x.sno and grade<80 and grade is not NULL
+)
+order by sno ASC
+\end{lstlisting}
+
+\shotw{shots/q7.png}{查询 7 运行结果}{4.2cm}
+
+\subsection{查询 8：缺成绩的学生姓名、课程号及学分数}
+\begin{lstlisting}[language=SQL]
+select sname,cno,grade 
+from students as x,sc 
+where grade IS null and x.sno=sc.sno
+\end{lstlisting}
+
+\shotw{shots/q8.png}{查询 8 运行结果}{5.6cm}
+
+\subsection{查询 9：有一门以上三学分以上课程成绩低于 70 分的学生姓名}
+\begin{lstlisting}[language=SQL]
+select sname 
+from students as x
+where exists(
+    select 1
+    from sc 
+    where sc.sno=x.sno and grade<70 and exists(
+        select 1
+        from courses as c
+        where c.cno=sc.cno and credit>=3
+    )
+)
+\end{lstlisting}
+
+\shotw{shots/q9.png}{查询 9 运行结果}{2.0cm}
+
+\subsection{查询 10：1984 年至 1986 年出生的学生姓名、总平均成绩及已修学分数}
+\begin{lstlisting}[language=SQL]
+select x.sname as 姓名,avg(grade) as 总平均成绩,sum(credit) as 学分数
+from students as x,courses as c,sc
+where x.sno=sc.sno and c.cno=sc.cno and year(x.bdate) between 1984 and 1986
+group by x.sno
+\end{lstlisting}
+
+\subsection{更新 11：删除学号以 01 开头的学生及其选课记录}
+\begin{lstlisting}[language=SQL]
+DELETE from sc where sno like '01%'
+DELETE from students where sno like '01%'
+\end{lstlisting}
+
+\subsection{更新 12：向 students 增加两条记录}
+\begin{lstlisting}[language=SQL]
+insert into students(sno,sname,sex,bdate,height)
+values('0409101','何平','女','1987-03-02',1.62);
+
+insert into students(sno,sname,sex,bdate,height)
+values('0408130','向阳','男','1986-12-11',1.75);
+\end{lstlisting}
+
+\subsection{更新 13：将课程 CS-221 的学分数改为 3，讲课时数改为 60}
+\begin{lstlisting}[language=SQL]
+update courses
+set credit=3,lhour=60
+where cno='CS-221';
+\end{lstlisting}
+
+\clearpage
+\section{补充题}
+
+\subsection{统计各系男生和女生人数}
+\begin{lstlisting}[language=SQL]
+select department as 系,
+sum(case when sex='男' then 1 else 0 end) as 男生人数,
+sum(case when sex='女' then 1 else 0 end) as 女生人数
+from students
+group by DEPARTMENT
+\end{lstlisting}
+
+\shotw{shots/s1.png}{补充题 1 运行结果}{6.2cm}
+
+\subsection{学过编译原理、数据库或体系结构且成绩有一门在 90 分以上的学生}
+\begin{lstlisting}[language=SQL]
+select distinct x.sname
+from students as x 
+where exists(
+    select 1
+    from sc
+    where sc.sno=x.sno and grade>=90 and exists(
+        select 1
+        from courses as c 
+        where c.cno=sc.cno and cname in ('编译原理','数据库','体系结构')
+    )
+)
+\end{lstlisting}
+
+\shotw{shots/s2.png}{补充题 2 运行结果}{2.0cm}
+
+\subsection{未修电子技术但选修了数字电路或数字逻辑的学生数}
+\begin{lstlisting}[language=SQL]
+select count(*)
+from students as x
+where exists(
+    select 1
+    from sc
+    where sc.sno=x.sno and exists(
+        select 1
+        from courses as c
+        where c.cno=sc.cno and c.cname in ('数字电路','数字逻辑')
+    ) and not exists(
+        select 1
+        from sc as sc2
+        where sc2.sno=x.sno and exists(
+            select 1
+            from courses as c2
+            where c2.cno=sc2.cno and c2.cname='电子技术'
+        )
+    )
+)
+\end{lstlisting}
+
+\shotw{shots/s3.png}{补充题 3 运行结果}{1.6cm}
+
+\subsection{按课程排序列出所有学生成绩，未选课程以 NULL 表示}
+\begin{lstlisting}[language=SQL]
+select c.cno,x.sname,grade
+from courses as c left join sc on c.cno=sc.cno left join students as x on x.sno=sc.sno 
+order by Cno
+\end{lstlisting}
+
+\shotw{shots/s4.png}{补充题 4 运行结果}{5.6cm}
+
+\subsection{平均成绩最高的学生姓名和成绩（不使用 TOP）}
+\begin{lstlisting}[language=SQL]
+create view AV as 
+    select sname,avg(grade) as avgscore
+    from students as x left join sc on x.sno=sc.sno
+    group by x.sno,x.sname
+GO
+
+select sname,avgscore
+from AV as x1
+where not exists(
+    select 1
+    from AV as x2
+    where x2.avgscore>x1.avgscore
+)
+\end{lstlisting}
+
+\clearpage
+\section{扩充题：先修课程}
+
+\subsection{建立先修课程表}
+\begin{lstlisting}[language=SQL]
+create table prereq(
+    CNO char(20),
+    PRE_CNO char(20),
+    primary key(CNO,PRE_CNO),
+    foreign key (CNO) references courses(CNO),
+    foreign key (PRE_CNO) references courses(CNO)
+)
+\end{lstlisting}
+
+\subsection{插入先修关系并查询有资格选修数据库课程的学生}
+\begin{lstlisting}[language=SQL]
+insert into prereq(CNO,PRE_CNO) values('CS-220','CS-110')
+
+select sname 
+from students as x
+where not exists(
+    select 1
+    from prereq as p
+    where p.cno='CS-220'
+    and not exists(
+        select 1
+        from SC
+        where sc.sno=x.sno and sc.cno=p.pre_cno and grade>=60
+    )
+)
+\end{lstlisting}
+
+\shotw{shots/ext.png}{扩充题运行结果}{2.0cm}
+
+\clearpage
+\section{数据库的安全和完整性约束}
+
+\subsection{credits 表与 Student\_Grade 视图}
+\begin{lstlisting}[language=SQL]
+use student
+GO
+create table credits(
+    sno char(7) primary key,
+    sumcredit decimal(3,1),
+    nopass int,
+    foreign key (sno) references students(sno)
+)
+go
+create view Student_Grade as(
+    select sname,cname,grade
+    from students as x,courses as c,sc 
+    where x.sno=sc.sno and c.cno=sc.cno
+)
+GO
+\end{lstlisting}
+
+\subsection{触发器 Upd\_Credit}
+\begin{lstlisting}[language=SQL]
+create trigger Upd_Credit on SC
+after INSERT 
+AS
+BEGIN
+    update credits
+    set sumcredit=(
+        select sum(c.credit)
+        from sc,courses as C
+        where sc.sno=i.sno and c.cno=sc.cno and sc.grade>=60
+    ),nopass=(
+        select count(*)
+        from sc
+        where sc.sno=i.sno and sc.grade<60
+    ) from inserted as i
+    where credits.sno=i.sno
+END
+go
+\end{lstlisting}
+
+\subsection{触发器 Upd\_StuView}
+\begin{lstlisting}[language=SQL]
+create trigger Upd_StuView on Student_Grade
+instead of insert as 
+if exists(
+    select 1
+    from inserted as i 
+    where not exists(
+        select 1
+        from students as x 
+        where x.sname=i.sname
+    ) or not exists(
+        select 1
+        from courses as c
+        where i.cname=c.cname
+    )
+) BEGIN
+    raiserror('Student Not existed',16,1);
+    return;
+END
+insert into sc(sno,cno,grade)
+select x.sno,c.cno,i.grade
+from inserted as i,students as x,courses as c 
+where x.sname=i.sname and c.cname=i.cname
+GO 
+\end{lstlisting}
+
+\subsection{用触发器实现 sc 的主键与外键}
+\begin{lstlisting}[language=SQL]
+select name,type_desc
+from sys.key_constraints
+where parent_object_id=object_id('SC');
+
+select name
+from sys.foreign_keys
+where parent_object_id=object_id('SC');
+
+alter table sc drop FK__sc__SNO__3F466844
+alter table sc drop FK__sc__CNO__403A8C7D
+alter table sc drop PK__sc__6601161B95B4B18D 
+go
+create trigger PK_SC on SC 
+after insert,update AS
+BEGIN
+if exists(
+    select 1
+    from SC
+    group by sno,CNO
+    having count(*)>1 --是否重复
+)
+    BEGIN
+        raiserror('Already existed',16,1);
+        rollback TRANSACTION;
+    END
+END
+
+go
+create trigger FK_SC_SNO on SC
+after insert,update AS
+BEGIN
+if exists(
+    select 1
+    from inserted as i 
+    where not exists(
+        select 1
+        from students as x 
+        where x.sno=i.sno
+    ) 
+) 
+    BEGIN
+        raiserror('sno not exists',16,1);
+        rollback transaction
+    END
+END
+go
+
+go
+create trigger FK_SC_CNO on SC
+after insert,update AS
+BEGIN
+if exists(
+    select 1
+    from inserted as i 
+    where not exists(
+        select 1
+        from courses as c
+        where c.cno=i.cno
+    ) 
+) 
+    BEGIN
+        raiserror('cno not exists',16,1);
+        rollback transaction
+    END
+END
+go
+\end{lstlisting}
+
+\section{实验小结}
+本次实验完成了 student 数据库的建库建表、数据录入、查询与更新、补充题和先修课程查询，并在实验二中建立了 credits 表、Student\_Grade 视图和触发器实现完整性约束。
+
+\end{document}
