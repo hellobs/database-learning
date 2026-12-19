@@ -112,3 +112,136 @@ ER图
 ## chp6 
 **最小完备集**
 并 差 笛卡尔积 投影 选择
+
+关系的并运算要求两个关系必须相容（属性个数相同，对应属性域相同）
+
+## chp7
+
+泛模式
+
+函数依赖(任意两个元组在 X 上相同，则 Y 上必相同)
+
+函数依赖的逻辑蕴含 $F |= X \rightarrow Y$
+
+Armstrong 公理:自反律、增广律、传递律
+函数依赖的闭包
+
+函数依赖集的等价(F与G等价，需要其闭包相等)
+
+**算法：求 属性 $X$ 的闭包 $X^+$**
+
+Input: 全部属性集U,函数依赖集F,X
+Output: X的闭包
+```py
+def closure(X,F)
+    A=∅,B=X
+    while(A!=B):
+        A=B
+        for (L->R) in F:
+            if (R是B的子集):
+                B=R∪B
+    return B
+```
+函数依赖集的等价
+
+最小函数依赖集
+1. 每个函数依赖的右部都是单个属性
+2. 不存在冗余的函数依赖
+3. 每个函数依赖的左部都不是冗余的
+
+**算法：求最小依赖集 $F_{min}$**
+
+Input: F
+Output: $F_{min}$
+```py
+def Fmin(F):
+    #右部单属性化
+    G=∅
+    for (X->Y) in F:
+        for A in Y:
+            G=G∪{X->A}
+    #消除冗余的函数依赖
+    H=G
+    for (X->Y) in G:
+        if (Y 是 closure(X,H-{X->Y}) 的子集)
+            #把X->Y删除之后，我只有源头X，还能不能间接得到Y？
+            H=H-{X->Y}
+    #消除左部的冗余属性
+    P=H
+    for (X->Y) in P:
+        for A in X:
+            if (Y 是 closure(X-{A},P) 的 子集) 
+                #把一部分去掉之后，还能得到Y吗?
+                将 P 中的 X→Y 替换为 (X - {A})→Y
+                从 X 中移除 A
+    return P
+```
+
+## chp8
+
+分解关系模式出现的问题:
+1. 无损连接性(分解后的关系自然连接后是否完全等于分解之前)
+2. 保持函数依赖性(关系模式的函数依赖集在分解后是否不变)
+
+无损连接分解
+
+**Chase算法:测试一个分解是否为无损分解**
+
+Input: 属性集U,函数依赖集F,分解 $p={R_1,R_2,...R_k}$
+Ouput: True/False
+```py
+#构造一个矩阵:行标为Ri，列标为属性集中的元素
+for Ri in p:
+    for A in U:
+        if (A in Ri) T[Ri][A]="a_j"
+        else T[Ri][A]="b_ij"
+while 表格有变化:
+    for (X->Y) in F:
+        for 行组 in (X列上相同的行):
+            for A in Y:
+                选组内A列的值(有a选a，无a选b)，把组内A列全改为它
+if 存在某行全为a return True else return False
+```
+x
+范式
+1NF 每个属性值都是不可再分的最小数据单位
+2NF 每个非主属性完全依赖于某个候选关键字(不允许部分依赖)
+3NF 每个非主属性不传递依赖于某个候选关键字(不允许传递依赖)
+
+**算法:无损连接和保持函数依赖地分解成3NF模式集**
+
+Input: 关系模式R,最小函数依赖集 $F_{min}$
+Output: R的一个分解 $p={R_1,R_2,...R_k}$
+```py
+p=∅
+if Exist(X->A in Fmin s.t. X∪{A}==R):
+    #有一个函数依赖X->A直接覆盖全属性，则不需要拆
+    return {R}
+for 左部X in F_min:
+    将所有X->A的右部A合并为Y
+    p=p∪{X∪Y}
+
+若分解中没有一个模式包含 R 的候选键，则补一个键模式
+return p
+```
+
+BCNF 1NF基础上R的每个函数依赖X->Y必有X为R的超键
+消除**主属性**对键的部分函数依赖和传递函数依赖
+
+**无损连接地分解成BCNF模式集**
+
+先找候选键
+Input: 关系模式R,函数依赖集F
+Output: 分解 $p={R_1,R_2,...R_k}$
+
+```py
+p={R}
+for S in p: 找一个非BCNF的模式S
+    if S 不是BCNF:
+        找一个不合法的依赖X->A
+        S1=X∪{A}
+        S2=S-{A}
+        p=(p-{S})∪{S1,S2}
+        break
+return p
+```
