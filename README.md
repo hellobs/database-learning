@@ -1,6 +1,6 @@
 # database-learning
 
-华南理工大学《数据库技术应用》课程（辅修）学习记录，包含 Access 与 SQL Server 两部分的实验、练习、笔记和报告。
+包含 Access 与 SQL Server 两部分的实验、练习、笔记和报告。
 
 ## 目录结构
 
@@ -33,12 +33,6 @@
         ├── 实验二报告.pdf           # 编译结果
         └── shots/                  # 结果截图（q1～q9、s1～s4、ext.png）
 ```
-
-## 环境与编译
-
-- 实验 SQL 在 SQL Server 2022（Docker 容器，端口 1433）中执行。
-- 报告使用 XeLaTeX 编译，`lab-report/` 下同时保留 `.tex` 源码与对应的 `.pdf`。
-- 笔记为 Markdown，可直接用任意 Markdown 阅读器查看。
 
 ## 目录说明
 
