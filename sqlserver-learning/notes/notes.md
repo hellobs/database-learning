@@ -138,7 +138,7 @@ def closure(X,F)
     while(A!=B):
         A=B
         for (L->R) in F:
-            if (R是B的子集):
+            if (L是B的子集):
                 B=R∪B
     return B
 ```
@@ -171,7 +171,7 @@ def Fmin(F):
     for (X->Y) in P:
         for A in X:
             if (Y 是 closure(X-{A},P) 的 子集) 
-                #把一部分去掉之后，还能得到Y吗?
+                #把一部分”去掉“之后，还能得到Y吗?
                 将 P 中的 X→Y 替换为 (X - {A})→Y
                 从 X 中移除 A
     return P
@@ -202,7 +202,6 @@ while 表格有变化:
                 选组内A列的值(有a选a，无a选b)，把组内A列全改为它
 if 存在某行全为a return True else return False
 ```
-x
 范式
 1NF 每个属性值都是不可再分的最小数据单位
 2NF 每个非主属性完全依赖于某个候选关键字(不允许部分依赖)
