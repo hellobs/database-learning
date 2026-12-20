@@ -244,3 +244,13 @@ for S in p: 找一个非BCNF的模式S
         break
 return p
 ```
+
+## chp9
+
+SQL的组成:DDL DML DCL
+DDL: CREATE ALTER(修改表的结构) DROP(删除表)
+DML: INSERT DELETE UPDATE SELECT
+
+SQL Server的数据库对象
+表 视图(虚表) 存储过程(已经编译的SQL语句)
+用户 角色(将用户组织起来管理)
